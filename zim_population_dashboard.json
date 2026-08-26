@@ -1,0 +1,182 @@
+{
+  "metadata": {
+    "dataset_name": "Zimbabwe Urban Population Demographics (2020-2025)",
+    "source": "Mock Data for Demonstration",
+    "generated_date": "2026-08-24",
+    "categories": ["adult_males", "adult_females", "children"],
+    "year_range": [2020, 2021, 2022, 2023, 2024, 2025],
+    "total_cities": 10,
+    "provinces": {
+      "Harare": ["Harare", "Chitungwiza"],
+      "Bulawayo": ["Bulawayo"],
+      "Manicaland": ["Mutare"],
+      "Midlands": ["Gweru", "Kwekwe"],
+      "Masvingo": ["Masvingo"],
+      "Mashonaland East": ["Marondera"],
+      "Matabeleland South": ["Beitbridge"],
+      "Matabeleland North": ["Victoria Falls"]
+    }
+  },
+  "cities": [
+    {
+      "city": "Harare",
+      "province": "Harare",
+      "coordinates": { "lat": -17.8252, "lng": 31.0335 },
+      "image_url": "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop",
+      "image_credit": "Photo by Tawanda Kanhema on Unsplash",
+      "description": "Zimbabwe's capital and largest city, known for its vibrant culture and economic hub.",
+      "population": {
+        "2020": { "adult_males": 820000, "adult_females": 890000, "children": 700000, "total": 2410000 },
+        "2021": { "adult_males": 826000, "adult_females": 897000, "children": 708000, "total": 2431000 },
+        "2022": { "adult_males": 833000, "adult_females": 905000, "children": 715000, "total": 2453000 },
+        "2023": { "adult_males": 840000, "adult_females": 912000, "children": 722000, "total": 2474000 },
+        "2024": { "adult_males": 845000, "adult_females": 916000, "children": 726000, "total": 2487000 },
+        "2025": { "adult_males": 850000, "adult_females": 920000, "children": 730000, "total": 2500000 }
+      }
+    },
+    {
+      "city": "Bulawayo",
+      "province": "Bulawayo",
+      "coordinates": { "lat": -20.1325, "lng": 28.6265 },
+      "image_url": "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop&crop=center",
+      "image_credit": "Photo by Tawanda Kanhema on Unsplash",
+      "description": "Zimbabwe's second-largest city, known as the 'City of Kings' with rich industrial history.",
+      "population": {
+        "2020": { "adult_males": 310000, "adult_females": 340000, "children": 220000, "total": 870000 },
+        "2021": { "adult_males": 312000, "adult_females": 343000, "children": 222000, "total": 877000 },
+        "2022": { "adult_males": 314000, "adult_females": 345000, "children": 224000, "total": 883000 },
+        "2023": { "adult_males": 316000, "adult_females": 347000, "children": 226000, "total": 889000 },
+        "2024": { "adult_males": 318000, "adult_females": 348500, "children": 228000, "total": 894500 },
+        "2025": { "adult_males": 320000, "adult_females": 350000, "children": 230000, "total": 900000 }
+      }
+    },
+    {
+      "city": "Chitungwiza",
+      "province": "Harare",
+      "coordinates": { "lat": -18.0028, "lng": 31.1025 },
+      "image_url": "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop&crop=center",
+      "image_credit": "Photo by Tawanda Kanhema on Unsplash",
+      "description": "A densely populated dormitory town adjacent to Harare, part of the Greater Harare metro.",
+      "population": {
+        "2020": { "adult_males": 170000, "adult_females": 185000, "children": 118000, "total": 473000 },
+        "2021": { "adult_males": 172000, "adult_females": 187000, "children": 120000, "total": 479000 },
+        "2022": { "adult_males": 174000, "adult_females": 189000, "children": 121500, "total": 484500 },
+        "2023": { "adult_males": 176000, "adult_females": 191000, "children": 123000, "total": 490000 },
+        "2024": { "adult_males": 178000, "adult_females": 193000, "children": 124000, "total": 495000 },
+        "2025": { "adult_males": 180000, "adult_females": 195000, "children": 125000, "total": 500000 }
+      }
+    },
+    {
+      "city": "Mutare",
+      "province": "Manicaland",
+      "coordinates": { "lat": -18.9758, "lng": 32.6706 },
+      "image_url": "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop&crop=center",
+      "image_credit": "Photo by Tawanda Kanhema on Unsplash",
+      "description": "Zimbabwe's eastern gateway, nestled near the Mozambique border with stunning mountain scenery.",
+      "population": {
+        "2020": { "adult_males": 90000, "adult_females": 100000, "children": 66000, "total": 256000 },
+        "2021": { "adult_males": 91000, "adult_females": 101000, "children": 67000, "total": 259000 },
+        "2022": { "adult_males": 92000, "adult_females": 102000, "children": 68000, "total": 262000 },
+        "2023": { "adult_males": 93000, "adult_females": 103000, "children": 68500, "total": 264500 },
+        "2024": { "adult_males": 94000, "adult_females": 104000, "children": 69000, "total": 267000 },
+        "2025": { "adult_males": 95000, "adult_females": 105000, "children": 70000, "total": 270000 }
+      }
+    },
+    {
+      "city": "Gweru",
+      "province": "Midlands",
+      "coordinates": { "lat": -19.4618, "lng": 29.8134 },
+      "image_url": "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop&crop=center",
+      "image_credit": "Photo by Tawanda Kanhema on Unsplash",
+      "description": "Zimbabwe's central city, serving as the capital of the Midlands province and a key agricultural center.",
+      "population": {
+        "2020": { "adult_males": 80000, "adult_females": 87000, "children": 59000, "total": 226000 },
+        "2021": { "adult_males": 81000, "adult_females": 88000, "children": 60000, "total": 229000 },
+        "2022": { "adult_males": 82000, "adult_females": 89000, "children": 61000, "total": 232000 },
+        "2023": { "adult_males": 83000, "adult_females": 90000, "children": 61500, "total": 234500 },
+        "2024": { "adult_males": 84000, "adult_females": 91000, "children": 62000, "total": 237000 },
+        "2025": { "adult_males": 85000, "adult_females": 92000, "children": 63000, "total": 240000 }
+      }
+    },
+    {
+      "city": "Kwekwe",
+      "province": "Midlands",
+      "coordinates": { "lat": -18.9313, "lng": 29.8129 },
+      "image_url": "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop&crop=center",
+      "image_credit": "Photo by Tawanda Kanhema on Unsplash",
+      "description": "A historic mining town in the Midlands, known for gold and steel production.",
+      "population": {
+        "2020": { "adult_males": 47000, "adult_females": 52000, "children": 37000, "total": 136000 },
+        "2021": { "adult_males": 47500, "adult_females": 52500, "children": 37500, "total": 137500 },
+        "2022": { "adult_males": 48000, "adult_females": 53000, "children": 38000, "total": 139000 },
+        "2023": { "adult_males": 48500, "adult_females": 53500, "children": 38500, "total": 140500 },
+        "2024": { "adult_males": 49000, "adult_females": 54000, "children": 39000, "total": 142000 },
+        "2025": { "adult_males": 50000, "adult_females": 55000, "children": 40000, "total": 145000 }
+      }
+    },
+    {
+      "city": "Masvingo",
+      "province": "Masvingo",
+      "coordinates": { "lat": -20.0631, "lng": 30.8297 },
+      "image_url": "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop&crop=center",
+      "image_credit": "Photo by Tawanda Kanhema on Unsplash",
+      "description": "Zimbabwe's oldest city, gateway to the Great Zimbabwe National Monument.",
+      "population": {
+        "2020": { "adult_males": 45000, "adult_females": 49000, "children": 33000, "total": 127000 },
+        "2021": { "adult_males": 45500, "adult_females": 49500, "children": 33500, "total": 128500 },
+        "2022": { "adult_males": 46000, "adult_females": 50000, "children": 34000, "total": 130000 },
+        "2023": { "adult_males": 46500, "adult_females": 50500, "children": 34500, "total": 131500 },
+        "2024": { "adult_males": 47000, "adult_females": 51000, "children": 34700, "total": 132700 },
+        "2025": { "adult_males": 48000, "adult_females": 52000, "children": 35000, "total": 135000 }
+      }
+    },
+    {
+      "city": "Marondera",
+      "province": "Mashonaland East",
+      "coordinates": { "lat": -18.1885, "lng": 31.5494 },
+      "image_url": "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop&crop=center",
+      "image_credit": "Photo by Tawanda Kanhema on Unsplash",
+      "description": "A rapidly growing agricultural and administrative center in Mashonaland East.",
+      "population": {
+        "2020": { "adult_males": 32000, "adult_females": 35000, "children": 24000, "total": 91000 },
+        "2021": { "adult_males": 32500, "adult_females": 35500, "children": 24500, "total": 92500 },
+        "2022": { "adult_males": 33000, "adult_females": 36000, "children": 25000, "total": 94000 },
+        "2023": { "adult_males": 33500, "adult_females": 36500, "children": 25500, "total": 95500 },
+        "2024": { "adult_males": 34000, "adult_females": 37000, "children": 26000, "total": 97000 },
+        "2025": { "adult_males": 35000, "adult_females": 38000, "children": 27000, "total": 100000 }
+      }
+    },
+    {
+      "city": "Beitbridge",
+      "province": "Matabeleland South",
+      "coordinates": { "lat": -22.2183, "lng": 30.0032 },
+      "image_url": "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop&crop=center",
+      "image_credit": "Photo by Tawanda Kanhema on Unsplash",
+      "description": "Zimbabwe's southern border town and busiest port of entry with South Africa.",
+      "population": {
+        "2020": { "adult_males": 27000, "adult_females": 29000, "children": 18000, "total": 74000 },
+        "2021": { "adult_males": 27500, "adult_females": 29500, "children": 18500, "total": 75500 },
+        "2022": { "adult_males": 28000, "adult_females": 30000, "children": 19000, "total": 77000 },
+        "2023": { "adult_males": 28500, "adult_females": 30500, "children": 19200, "total": 78200 },
+        "2024": { "adult_males": 29000, "adult_females": 31000, "children": 19500, "total": 79500 },
+        "2025": { "adult_males": 30000, "adult_females": 32000, "children": 20000, "total": 82000 }
+      }
+    },
+    {
+      "city": "Victoria Falls",
+      "province": "Matabeleland North",
+      "coordinates": { "lat": -17.9243, "lng": 25.8567 },
+      "image_url": "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop&crop=center",
+      "image_credit": "Photo by Tawanda Kanhema on Unsplash",
+      "description": "Tourism capital of Zimbabwe, home to the spectacular Victoria Falls and adventure activities.",
+      "population": {
+        "2020": { "adult_males": 20000, "adult_females": 22000, "children": 12500, "total": 54500 },
+        "2021": { "adult_males": 20300, "adult_females": 22300, "children": 12800, "total": 55400 },
+        "2022": { "adult_males": 20600, "adult_females": 22600, "children": 13100, "total": 56300 },
+        "2023": { "adult_males": 21000, "adult_females": 23000, "children": 13400, "total": 57400 },
+        "2024": { "adult_males": 21500, "adult_females": 23500, "children": 13700, "total": 58700 },
+        "2025": { "adult_males": 22000, "adult_females": 24000, "children": 14000, "total": 60000 }
+      }
+    }
+  ]
+}

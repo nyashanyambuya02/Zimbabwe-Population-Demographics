@@ -1,0 +1,2740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Zim Demographic Dashboard</title>
+
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <!-- Playfair Display & Inter Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+    <!-- EmailJS -->
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+
+    <style>
+        /* ===== RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: rgba(255, 255, 255, 0.08);
+            --bg-secondary: rgba(255, 255, 255, 0.20);
+            --bg-sidebar: linear-gradient(180deg, #0f1629, #1a2332, #141b2d);
+            --text-primary: #1a2332;
+            --text-secondary: #4a5568;
+            --text-light: #ecf0f1;
+            --border-color: rgba(255, 255, 255, 0.20);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.10);
+            --shadow-premium: 0 12px 48px rgba(0, 0, 0, 0.12);
+            --accent: #f1c40f;
+            --accent-hover: #f39c12;
+            --card-bg: rgba(255, 255, 255, 0.15);
+            --hover-bg: rgba(241, 196, 15, 0.08);
+            --transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.20);
+            --glass-blur: blur(8px);
+            --family-image: url('https://images.unsplash.com/photo-1511895426328-dc8714191300?w=1920&q=80');
+            --font-primary: 'Playfair Display', serif;
+            --font-secondary: 'Inter', sans-serif;
+            --font-weight-normal: 400;
+            --font-weight-medium: 500;
+            --font-weight-bold: 700;
+            
+            --chart-males: #4A6CF7;
+            --chart-males-light: rgba(74, 108, 247, 0.15);
+            --chart-females: #F472B6;
+            --chart-females-light: rgba(244, 114, 182, 0.15);
+            --chart-children: #34D399;
+            --chart-children-light: rgba(52, 211, 153, 0.15);
+            --chart-gold: #F59E0B;
+            --chart-purple: #8B5CF6;
+            --chart-rose: #F43F5E;
+            --chart-cyan: #06B6D4;
+            
+            --gradient-males: linear-gradient(135deg, #4A6CF7, #6366F1);
+            --gradient-females: linear-gradient(135deg, #F472B6, #EC4899);
+            --gradient-children: linear-gradient(135deg, #34D399, #10B981);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: rgba(10, 14, 23, 0.75);
+            --bg-secondary: rgba(20, 27, 45, 0.40);
+            --bg-sidebar: linear-gradient(180deg, #050812, #0a0e17, #050812);
+            --text-primary: #e8eef2;
+            --text-secondary: #8a9aa8;
+            --text-light: #e8eef2;
+            --border-color: rgba(255, 255, 255, 0.06);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            --shadow-premium: 0 12px 48px rgba(0, 0, 0, 0.5);
+            --card-bg: rgba(255, 255, 255, 0.04);
+            --hover-bg: rgba(255, 255, 255, 0.04);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        body {
+            font-family: var(--font-primary);
+            font-weight: var(--font-weight-normal);
+            height: 100vh;
+            overflow: hidden;
+            transition: var(--transition);
+            background: var(--family-image) center/cover no-repeat fixed;
+            position: relative;
+        }
+
+        /* ===== OVERLAY ===== */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.30);
+            backdrop-filter: blur(2px);
+            z-index: 0;
+            transition: var(--transition);
+        }
+
+        [data-theme="dark"] body::before {
+            background: rgba(10, 14, 23, 0.60);
+            backdrop-filter: blur(4px);
+        }
+
+        /* ===== MAIN LAYOUT ===== */
+        .dashboard-wrapper {
+            display: flex;
+            height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ===== SIDEBAR - Premium Gradient ===== */
+        .sidebar {
+            width: 240px;
+            min-width: 240px;
+            background: var(--bg-sidebar);
+            padding: 24px 0;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            box-shadow: 4px 0 40px rgba(0, 0, 0, 0.25);
+            z-index: 100;
+            transition: var(--transition);
+            backdrop-filter: blur(10px);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+        }
+
+        .sidebar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 1px;
+            height: 100%;
+            background: linear-gradient(180deg, transparent, rgba(241, 196, 15, 0.15), transparent);
+        }
+
+        .sidebar-brand {
+            padding: 0 24px 28px 24px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .sidebar-brand::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 20%;
+            width: 60%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(241, 196, 15, 0.2), transparent);
+        }
+
+        .sidebar-brand h1 {
+            font-size: 24px;
+            font-weight: 700;
+            font-family: var(--font-primary);
+            background: linear-gradient(135deg, #f1c40f, #f39c12, #e67e22);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .sidebar-brand .subtitle {
+            display: block;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.35);
+            margin-top: 4px;
+            -webkit-text-fill-color: rgba(255, 255, 255, 0.35);
+            font-weight: 400;
+            font-family: var(--font-secondary);
+            letter-spacing: 1px;
+        }
+
+        .sidebar-brand .version {
+            display: inline-block;
+            background: rgba(241, 196, 15, 0.12);
+            color: #f1c40f;
+            font-size: 9px;
+            padding: 2px 12px;
+            border-radius: 12px;
+            margin-top: 6px;
+            font-weight: 600;
+            -webkit-text-fill-color: #f1c40f;
+            font-family: var(--font-secondary);
+            border: 1px solid rgba(241, 196, 15, 0.08);
+        }
+
+        /* ===== SIDEBAR NAV ===== */
+        .nav-section {
+            padding: 0 12px;
+        }
+
+        .nav-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: rgba(255, 255, 255, 0.15);
+            padding: 8px 12px 12px 12px;
+            font-weight: 600;
+            font-family: var(--font-secondary);
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 11px 16px;
+            margin: 2px 0;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: var(--transition);
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 14px;
+            font-weight: 500;
+            font-family: var(--font-secondary);
+            width: 100%;
+            text-align: left;
+            position: relative;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            transform: translateX(3px);
+        }
+
+        .nav-item.active {
+            background: rgba(241, 196, 15, 0.10);
+            color: #f1c40f;
+            box-shadow: inset 3px 0 0 #f1c40f;
+        }
+
+        .nav-item i {
+            width: 20px;
+            font-size: 16px;
+            text-align: center;
+            flex-shrink: 0;
+            opacity: 0.7;
+        }
+
+        .nav-item.active i {
+            opacity: 1;
+        }
+
+        .nav-item .badge {
+            margin-left: auto;
+            background: rgba(241, 196, 15, 0.12);
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 9px;
+            color: #f1c40f;
+            font-weight: 600;
+            font-family: var(--font-secondary);
+            border: 1px solid rgba(241, 196, 15, 0.06);
+        }
+
+        .nav-divider {
+            height: 1px;
+            background: rgba(255, 255, 255, 0.04);
+            margin: 12px 16px;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding: 16px 20px 8px 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.04);
+        }
+
+        .sidebar-footer .footer-text {
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.12);
+            text-align: center;
+            font-family: var(--font-secondary);
+            letter-spacing: 0.5px;
+        }
+
+        /* ===== EXPORT BUTTON & FORM IN SIDEBAR ===== */
+        .nav-item.export-btn {
+            background: linear-gradient(135deg, rgba(241, 196, 15, 0.08), rgba(241, 196, 15, 0.02));
+            border: 1px solid rgba(241, 196, 15, 0.08);
+            margin-top: 4px;
+        }
+
+        .nav-item.export-btn:hover {
+            background: linear-gradient(135deg, rgba(241, 196, 15, 0.15), rgba(241, 196, 15, 0.05));
+            border-color: rgba(241, 196, 15, 0.15);
+        }
+
+        .nav-item.export-btn i {
+            color: #f1c40f;
+        }
+
+        /* Export Form - appears below the export button in sidebar */
+        .export-form-container {
+            padding: 0 12px;
+            margin-top: 8px;
+            overflow: hidden;
+            max-height: 0;
+            transition: max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease, margin 0.3s ease;
+            opacity: 0;
+        }
+
+        .export-form-container.show {
+            max-height: 300px;
+            opacity: 1;
+            margin-top: 8px;
+        }
+
+        .export-form {
+            background: rgba(255, 255, 255, 0.06);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 10px;
+            padding: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        [data-theme="dark"] .export-form {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .export-form input {
+            width: 100%;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            border-radius: 8px;
+            font-family: var(--font-secondary);
+            font-size: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(4px);
+            color: var(--text-light);
+            transition: var(--transition);
+        }
+
+        .export-form input::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .export-form input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(241, 196, 15, 0.10);
+        }
+
+        .export-form .code-input {
+            display: none;
+        }
+
+        .export-form .code-input.show {
+            display: block;
+        }
+
+        .export-form .export-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .export-form .export-actions button {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            font-family: var(--font-secondary);
+            cursor: pointer;
+            font-size: 12px;
+            transition: var(--transition);
+        }
+
+        .btn-send-code {
+            background: var(--accent);
+            color: #2c3e50;
+        }
+
+        .btn-send-code:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-download {
+            background: #27ae60;
+            color: #fff;
+        }
+
+        .btn-download:hover:not(:disabled) {
+            background: #219a52;
+        }
+
+        .btn-download:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* ===== MAIN CONTENT ===== */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ===== TOP BAR ===== */
+        .top-bar {
+            background: rgba(255, 255, 255, 0.20);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            padding: 14px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.20);
+            min-height: 68px;
+            flex-shrink: 0;
+            transition: var(--transition);
+            border-radius: 0 0 12px 12px;
+            margin: 0 20px 0 0;
+            box-shadow: var(--shadow-premium);
+        }
+
+        [data-theme="dark"] .top-bar {
+            background: rgba(20, 27, 45, 0.40);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .top-bar-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .top-bar-left h2 {
+            font-size: 20px;
+            font-weight: 700;
+            font-family: var(--font-primary);
+            color: var(--text-primary);
+            transition: var(--transition);
+            letter-spacing: 0.5px;
+        }
+
+        .top-bar-left .breadcrumb {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-family: var(--font-secondary);
+        }
+
+        .top-bar-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .year-selector {
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.20);
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            color: var(--text-primary);
+            font-family: var(--font-secondary);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        [data-theme="dark"] .year-selector {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .year-selector:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(241, 196, 15, 0.15);
+        }
+
+        /* ===== CONTENT AREA ===== */
+        .content-area {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+            padding: 20px 20px 20px 20px;
+            gap: 20px;
+        }
+
+        /* ===== PREMIUM CHART CONTAINERS ===== */
+        .chart-container {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: var(--shadow-premium);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+            min-height: 0;
+            border: 1px solid rgba(255, 255, 255, 0.20);
+        }
+
+        [data-theme="dark"] .chart-container {
+            background: rgba(20, 27, 45, 0.30);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .chart-container .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .chart-container .chart-title {
+            font-size: 15px;
+            font-weight: 600;
+            font-family: var(--font-primary);
+            color: var(--text-primary);
+            letter-spacing: 0.3px;
+        }
+
+        .chart-container .chart-subtitle {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-family: var(--font-secondary);
+        }
+
+        .chart-wrapper {
+            width: 100%;
+            height: calc(100% - 40px);
+            position: relative;
+            min-height: 200px;
+        }
+
+        .chart-wrapper canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* ===== RIGHT INSIGHT PANEL ===== */
+        .insight-panel {
+            width: 340px;
+            min-width: 340px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: var(--shadow-premium);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            transition: var(--transition);
+            gap: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.20);
+            max-height: 100%;
+        }
+
+        [data-theme="dark"] .insight-panel {
+            background: rgba(20, 27, 45, 0.30);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .insight-panel .panel-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+            flex-shrink: 0;
+        }
+
+        .insight-panel .panel-header i {
+            font-size: 20px;
+            color: var(--accent);
+        }
+
+        .insight-panel .panel-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+            font-family: var(--font-primary);
+            color: var(--text-primary);
+            letter-spacing: 0.3px;
+        }
+
+        .insight-panel .panel-header .status {
+            margin-left: auto;
+            font-size: 10px;
+            padding: 3px 10px;
+            border-radius: 12px;
+            background: rgba(52, 211, 153, 0.15);
+            color: #34D399;
+            font-weight: 600;
+            backdrop-filter: blur(4px);
+            font-family: var(--font-secondary);
+        }
+
+        /* ===== CITY SELECTOR ===== */
+        .city-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 4px 0;
+            flex-shrink: 0;
+        }
+
+        .city-chip {
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.20);
+            background: rgba(255, 255, 255, 0.10);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            font-family: var(--font-secondary);
+            font-size: 11px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .city-chip:hover {
+            border-color: var(--accent);
+            color: var(--text-primary);
+            background: rgba(241, 196, 15, 0.10);
+        }
+
+        .city-chip.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #2c3e50;
+        }
+
+        /* ===== STATS GRID ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.10);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            padding: 12px 14px;
+            border-radius: 10px;
+            text-align: center;
+            transition: var(--transition);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        [data-theme="dark"] .stat-card {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .stat-card .stat-value {
+            font-size: 18px;
+            font-weight: 700;
+            font-family: var(--font-primary);
+            color: var(--text-primary);
+            letter-spacing: 0.5px;
+        }
+
+        [data-theme="dark"] .stat-card .stat-value {
+            color: #e8eef2;
+        }
+
+        .stat-card .stat-label {
+            font-size: 10px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-top: 2px;
+            font-family: var(--font-secondary);
+        }
+
+        /* ===== AI INSIGHTS ===== */
+        .ai-insights {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.10);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            border-radius: 12px;
+            padding: 14px 16px;
+            overflow-y: auto;
+            min-height: 80px;
+            max-height: 300px;
+            transition: var(--transition);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        [data-theme="dark"] .ai-insights {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .ai-insights .ai-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+
+        .ai-insights .ai-header i {
+            color: var(--accent);
+            font-size: 16px;
+        }
+
+        .ai-insights .ai-header span {
+            font-weight: 600;
+            font-size: 13px;
+            font-family: var(--font-primary);
+            color: var(--text-primary);
+            letter-spacing: 0.3px;
+        }
+
+        .ai-insights .ai-content {
+            font-size: 13px;
+            line-height: 1.7;
+            color: var(--text-primary);
+            font-family: var(--font-secondary);
+        }
+
+        [data-theme="dark"] .ai-insights .ai-content {
+            color: #c8d0d8;
+        }
+
+        .ai-insights .ai-content .highlight {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .ai-insights .ai-content .trend-up {
+            background: linear-gradient(135deg, #7bed9f, #2ecc71);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+
+        .ai-insights .ai-content .trend-down {
+            background: linear-gradient(135deg, #ff6b6b, #e74c3c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+
+        .ai-insights .ai-content .city-fact {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-style: italic;
+            color: var(--text-secondary);
+        }
+
+        /* ===== MAP PAGE ===== */
+        #mapPage {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1000;
+            background: var(--bg-primary);
+            backdrop-filter: var(--glass-blur);
+            transition: var(--transition);
+        }
+
+        #mapPage.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .map-page-header {
+            position: relative;
+            z-index: 1001;
+            background: rgba(255, 255, 255, 0.20);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.20);
+            box-shadow: var(--shadow-premium);
+            border-radius: 0 0 12px 12px;
+            margin: 0 20px 0 20px;
+        }
+
+        [data-theme="dark"] .map-page-header {
+            background: rgba(20, 27, 45, 0.40);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .map-page-header h2 {
+            font-size: 20px;
+            font-weight: 700;
+            font-family: var(--font-primary);
+            color: var(--text-primary);
+            letter-spacing: 0.5px;
+        }
+
+        .map-page-header .back-btn {
+            padding: 8px 18px;
+            background: var(--accent);
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-family: var(--font-secondary);
+            cursor: pointer;
+            transition: var(--transition);
+            color: #2c3e50;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .map-page-header .back-btn:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+
+        /* ===== MAP DATE FILTER ===== */
+        .map-date-filter {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.10);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            padding: 6px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        [data-theme="dark"] .map-date-filter {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .map-date-filter label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-family: var(--font-secondary);
+            font-weight: 500;
+        }
+
+        .map-date-filter select {
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.10);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            color: var(--text-primary);
+            font-family: var(--font-secondary);
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        [data-theme="dark"] .map-date-filter select {
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .map-date-filter select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .map-page-body {
+            flex: 1;
+            display: flex;
+            padding: 20px;
+            gap: 20px;
+            overflow: hidden;
+        }
+
+        .map-container {
+            flex: 1;
+            height: 100%;
+            position: relative;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: var(--shadow-premium);
+        }
+
+        #mapFull {
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-controls-full {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            z-index: 1002;
+            display: flex;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.20);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            padding: 8px 12px;
+            border-radius: 10px;
+            box-shadow: var(--shadow-premium);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        [data-theme="dark"] .map-controls-full {
+            background: rgba(20, 27, 45, 0.40);
+        }
+
+        .map-controls-full button {
+            padding: 6px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.10);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+            font-weight: 500;
+            font-family: var(--font-secondary);
+            transition: var(--transition);
+            color: var(--text-secondary);
+        }
+
+        .map-controls-full button:hover {
+            background: var(--accent);
+            color: #2c3e50;
+            border-color: var(--accent);
+        }
+
+        .map-controls-full button.active-map {
+            background: var(--accent);
+            color: #2c3e50;
+            border-color: var(--accent);
+        }
+
+        .map-side-panel {
+            width: 360px;
+            min-width: 360px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: 20px;
+            overflow-y: auto;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: var(--shadow-premium);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        [data-theme="dark"] .map-side-panel {
+            background: rgba(20, 27, 45, 0.30);
+        }
+
+        .map-side-panel .city-detail-image {
+            width: 100%;
+            height: 180px;
+            border-radius: 12px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.10);
+            backdrop-filter: blur(4px);
+            flex-shrink: 0;
+        }
+
+        .map-side-panel .city-detail-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .map-side-panel .city-detail-image .placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-family: var(--font-secondary);
+        }
+
+        .map-side-panel .city-name {
+            font-size: 22px;
+            font-weight: 700;
+            font-family: var(--font-primary);
+            color: var(--text-primary);
+            letter-spacing: 0.5px;
+        }
+
+        .map-side-panel .city-province {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-family: var(--font-secondary);
+        }
+
+        .map-side-panel .ai-insights .ai-content {
+            color: var(--text-primary);
+        }
+
+        [data-theme="dark"] .map-side-panel .ai-insights .ai-content {
+            color: #c8d0d8;
+        }
+
+        /* ===== SETTINGS PANEL ===== */
+        .settings-panel {
+            padding: 4px 0;
+        }
+
+        .settings-group {
+            margin-bottom: 16px;
+        }
+
+        .settings-group .settings-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            display: block;
+            font-family: var(--font-secondary);
+        }
+
+        .settings-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.10);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 1px solid rgba(255, 255, 255, 0.10);
+        }
+
+        [data-theme="dark"] .settings-toggle {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .settings-toggle:hover {
+            background: rgba(241, 196, 15, 0.06);
+        }
+
+        .settings-toggle .toggle-label {
+            font-size: 13px;
+            color: var(--text-primary);
+            font-family: var(--font-secondary);
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            background: rgba(189, 195, 199, 0.4);
+            backdrop-filter: blur(4px);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+            flex-shrink: 0;
+        }
+
+        .toggle-switch.active {
+            background: var(--accent);
+        }
+
+        .toggle-switch .toggle-slider {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: #fff;
+            border-radius: 50%;
+            transition: var(--transition);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+        }
+
+        .toggle-switch.active .toggle-slider {
+            transform: translateX(20px);
+        }
+
+        .settings-select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.10);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            color: var(--text-primary);
+            font-family: var(--font-secondary);
+            font-size: 13px;
+            transition: var(--transition);
+        }
+
+        [data-theme="dark"] .settings-select {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .settings-select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--text-secondary);
+            border-radius: 2px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-primary);
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1200px) {
+            .insight-panel {
+                width: 280px;
+                min-width: 280px;
+            }
+            .map-side-panel {
+                width: 300px;
+                min-width: 300px;
+            }
+            .top-bar {
+                margin: 0 12px 0 0;
+            }
+            .map-page-header {
+                margin: 0 12px 0 12px;
+            }
+        }
+
+        @media (max-width: 992px) {
+            .sidebar {
+                width: 70px;
+                min-width: 70px;
+            }
+            .sidebar-brand h1 { font-size: 0; }
+            .sidebar-brand .subtitle { display: none; }
+            .sidebar-brand .version { display: none; }
+            .nav-item span { display: none; }
+            .nav-item .badge { display: none; }
+            .nav-item { justify-content: center; padding: 12px; }
+            .nav-label { display: none; }
+            .sidebar-footer { display: none; }
+            .export-form-container { display: none; }
+            .insight-panel {
+                width: 240px;
+                min-width: 240px;
+            }
+            .map-side-panel {
+                width: 260px;
+                min-width: 260px;
+            }
+            .content-area {
+                padding: 12px;
+                gap: 12px;
+                flex-direction: column;
+            }
+            .chart-container {
+                min-height: 250px;
+            }
+            .top-bar {
+                margin: 0 8px 0 0;
+                padding: 10px 16px;
+            }
+            .map-page-header {
+                margin: 0 8px 0 8px;
+                padding: 10px 16px;
+            }
+            .map-page-body {
+                padding: 10px;
+                gap: 10px;
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .content-area {
+                flex-direction: column;
+                padding: 10px;
+                gap: 10px;
+            }
+            .insight-panel {
+                width: 100%;
+                min-width: 100%;
+                max-height: 45vh;
+                border-radius: 12px;
+            }
+            .top-bar {
+                padding: 10px 14px;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin: 0 6px 0 0;
+                border-radius: 0 0 8px 8px;
+            }
+            .top-bar-left h2 { font-size: 16px; }
+            .map-side-panel {
+                width: 100%;
+                min-width: 100%;
+                max-height: 40vh;
+            }
+            .map-page-body {
+                flex-direction: column;
+                padding: 10px;
+                gap: 10px;
+            }
+            .map-container {
+                height: 55vh;
+            }
+            .map-page-header {
+                margin: 0 6px 0 6px;
+                padding: 10px 14px;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .map-page-header h2 { font-size: 16px; }
+            .chart-container {
+                padding: 12px;
+                min-height: 200px;
+            }
+            .content-area {
+                padding: 8px;
+                gap: 8px;
+            }
+            .map-date-filter {
+                padding: 4px 10px;
+            }
+            .map-date-filter label {
+                font-size: 10px;
+            }
+            .map-date-filter select {
+                font-size: 10px;
+                padding: 2px 8px;
+            }
+        }
+
+        /* ===== LOADING ===== */
+        .loading-spinner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-family: var(--font-secondary);
+        }
+        .loading-spinner i {
+            margin-right: 10px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        /* ===== FAMILY IMAGE CREDIT ===== */
+        .family-overlay {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 999;
+            opacity: 0.12;
+            font-size: 12px;
+            color: var(--text-secondary);
+            background: rgba(0,0,0,0.15);
+            backdrop-filter: blur(4px);
+            padding: 6px 12px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.08);
+            pointer-events: none;
+            font-family: var(--font-secondary);
+        }
+
+        [data-theme="dark"] .family-overlay {
+            opacity: 0.06;
+        }
+
+        /* ===== PREMIUM TAB STYLING ===== */
+        .nav-item {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(241, 196, 15, 0.04), transparent);
+            transition: var(--transition);
+        }
+
+        .nav-item:hover::before {
+            left: 100%;
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, rgba(241, 196, 15, 0.10), rgba(241, 196, 15, 0.03));
+        }
+
+        .nav-item .badge {
+            background: linear-gradient(135deg, rgba(241, 196, 15, 0.15), rgba(241, 196, 15, 0.05));
+            border: 1px solid rgba(241, 196, 15, 0.08);
+        }
+
+        /* ===== CHART TITLE DARK MODE ===== */
+        [data-theme="dark"] .chart-title {
+            color: #e8eef2;
+        }
+
+        [data-theme="dark"] .chart-container .chart-subtitle {
+            color: #8a9aa8;
+        }
+
+        [data-theme="dark"] .top-bar-left h2 {
+            color: #e8eef2;
+        }
+
+        [data-theme="dark"] .export-form input {
+            color: #e8eef2;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===== FAMILY IMAGE CREDIT ===== -->
+<div class="family-overlay">
+    <i class="fas fa-camera"></i> Family Image © Unsplash
+</div>
+
+<div class="dashboard-wrapper">
+
+    <!-- ===== SIDEBAR ===== -->
+    <nav class="sidebar">
+        <div class="sidebar-brand">
+            <h1>Zim Demo</h1>
+            <span class="subtitle">Demographic Dashboard</span>
+            <span class="version">v2.5</span>
+        </div>
+
+        <div class="nav-section">
+            <div class="nav-label">Main</div>
+
+            <button class="nav-item active" data-view="dashboard" onclick="switchView('dashboard')">
+                <i class="fas fa-th-large"></i>
+                <span>Dashboard</span>
+                <span class="badge">Live</span>
+            </button>
+
+            <button class="nav-item" data-view="map" onclick="openMapPage()">
+                <i class="fas fa-map-marked-alt"></i>
+                <span>Map View</span>
+                <span class="badge">10</span>
+            </button>
+
+            <button class="nav-item" data-view="settings" onclick="switchView('settings')">
+                <i class="fas fa-cog"></i>
+                <span>Settings</span>
+            </button>
+        </div>
+
+        <div class="nav-divider"></div>
+
+        <div class="nav-section">
+            <div class="nav-label">Data</div>
+
+            <button class="nav-item" onclick="refreshData()">
+                <i class="fas fa-sync-alt"></i>
+                <span>Refresh</span>
+            </button>
+
+            <!-- EXPORT BUTTON -->
+            <button class="nav-item export-btn" onclick="toggleExport()">
+                <i class="fas fa-file-export"></i>
+                <span>Export Data</span>
+            </button>
+
+            <!-- EXPORT FORM - Appears below the Export button -->
+            <div class="export-form-container" id="exportFormContainer">
+                <div class="export-form">
+                    <input type="text" id="exportName" placeholder="Your Full Name" />
+                    <input type="email" id="exportEmail" placeholder="Your Email Address" />
+                    <div class="code-input" id="codeInput">
+                        <input type="text" id="verificationCode" placeholder="Enter 6-digit code" maxlength="6" />
+                    </div>
+                    <div class="export-actions">
+                        <button class="btn-send-code" onclick="sendVerificationCode()">
+                            <i class="fas fa-envelope"></i> Send Code
+                        </button>
+                        <button class="btn-download" id="downloadBtn" onclick="downloadData()" disabled>
+                            <i class="fas fa-file-download"></i> Download
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="footer-text">© 2026 Zim Demographic</div>
+        </div>
+    </nav>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <div class="main-content" id="mainContent">
+
+        <!-- TOP BAR -->
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <h2 id="pageTitle">📊 Dashboard Overview</h2>
+                <span class="breadcrumb" id="breadcrumb">Zimbabwe • All Cities</span>
+            </div>
+            <div class="top-bar-right">
+                <span style="font-size:12px; color:var(--text-secondary); font-family:var(--font-secondary);">
+                    <i class="far fa-calendar-alt"></i>
+                </span>
+                <select class="year-selector" id="yearSelector" onchange="changeYear(this.value)">
+                    <option value="2020">2020</option>
+                    <option value="2021">2021</option>
+                    <option value="2022">2022</option>
+                    <option value="2023">2023</option>
+                    <option value="2024">2024</option>
+                    <option value="2025" selected>2025</option>
+                </select>
+            </div>
+        </header>
+
+        <!-- CONTENT AREA -->
+        <div class="content-area" id="contentArea">
+
+            <!-- ===== DASHBOARD VIEW ===== -->
+            <div id="dashboardView" style="flex:1;display:flex;flex-direction:column;gap:20px;overflow:hidden;">
+
+                <!-- TOP ROW: 2 Charts -->
+                <div style="display:flex;gap:20px;flex:1;min-height:0;">
+
+                    <!-- Pie Chart -->
+                    <div class="chart-container" style="flex:1;">
+                        <div class="chart-header">
+                            <span class="chart-title"><i class="fas fa-chart-pie" style="color:var(--accent);"></i> Population Distribution</span>
+                            <span class="chart-subtitle">All Cities (Avg)</span>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="pieChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Bar Chart -->
+                    <div class="chart-container" style="flex:1;">
+                        <div class="chart-header">
+                            <span class="chart-title"><i class="fas fa-chart-bar" style="color:#4A6CF7;"></i> City Comparison</span>
+                            <span class="chart-subtitle">All Cities</span>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="barChart"></canvas>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- BOTTOM ROW: 2 Charts -->
+                <div style="display:flex;gap:20px;flex:1;min-height:0;">
+
+                    <!-- Line Chart -->
+                    <div class="chart-container" style="flex:2;">
+                        <div class="chart-header">
+                            <span class="chart-title"><i class="fas fa-chart-line" style="color:#34D399;"></i> Population Trends</span>
+                            <span class="chart-subtitle">2020-2025</span>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="lineChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Right Insight Panel -->
+                    <div class="insight-panel" style="flex:1;min-width:unset;">
+
+                        <div class="panel-header">
+                            <i class="fas fa-brain"></i>
+                            <h3>AI Insights</h3>
+                            <span class="status">Live</span>
+                        </div>
+
+                        <!-- City chips -->
+                        <div class="city-selector" id="cityChips">
+                            <!-- Generated by JS -->
+                        </div>
+
+                        <!-- Stats -->
+                        <div class="stats-grid" id="statsGrid">
+                            <div class="stat-card">
+                                <div class="stat-value" id="statMales">—</div>
+                                <div class="stat-label">👨 Adult Males</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-value" id="statFemales">—</div>
+                                <div class="stat-label">👩 Adult Females</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-value" id="statChildren">—</div>
+                                <div class="stat-label">🧒 Children</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-value" id="statTotal">—</div>
+                                <div class="stat-label">👥 Total</div>
+                            </div>
+                        </div>
+
+                        <!-- AI Insights -->
+                        <div class="ai-insights">
+                            <div class="ai-header">
+                                <i class="fas fa-robot"></i>
+                                <span>📈 Demographic Analysis</span>
+                            </div>
+                            <div class="ai-content" id="aiContent">
+                                <em>Select a city above to see AI-generated insights...</em>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- ===== SETTINGS VIEW (Hidden) ===== -->
+            <div id="settingsView" style="display:none;flex:1;overflow-y:auto;padding:20px 0;">
+                <div style="max-width:800px;margin:0 auto;width:100%;">
+
+                    <h3 style="margin-bottom:24px;font-size:22px;font-weight:700;font-family:var(--font-primary);color:var(--text-primary);letter-spacing:0.5px;">
+                        ⚙️ Dashboard Settings
+                    </h3>
+
+                    <div class="settings-panel" style="background:var(--bg-secondary);backdrop-filter:var(--glass-blur);border-radius:16px;padding:24px;border:var(--glass-border);box-shadow:var(--shadow-premium);">
+
+                        <!-- Appearance -->
+                        <div class="settings-group">
+                            <span class="settings-label">Appearance</span>
+
+                            <div class="settings-toggle" onclick="toggleTheme()">
+                                <span class="toggle-label">
+                                    <i class="fas fa-moon"></i> Dark Mode
+                                </span>
+                                <div class="toggle-switch" id="themeToggle">
+                                    <div class="toggle-slider"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Chart Preferences -->
+                        <div class="settings-group">
+                            <span class="settings-label">Chart Preferences</span>
+
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                                <div>
+                                    <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:4px;font-family:var(--font-secondary);">Chart Animation</label>
+                                    <select class="settings-select" id="chartAnimation">
+                                        <option value="true">Enabled</option>
+                                        <option value="false">Disabled</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:4px;font-family:var(--font-secondary);">Chart Theme</label>
+                                    <select class="settings-select" id="chartTheme">
+                                        <option value="default">Default</option>
+                                        <option value="pastel">Pastel</option>
+                                        <option value="vibrant">Vibrant</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Data Display -->
+                        <div class="settings-group">
+                            <span class="settings-label">Data Display</span>
+
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                                <div>
+                                    <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:4px;font-family:var(--font-secondary);">Number Format</label>
+                                    <select class="settings-select" id="numberFormat">
+                                        <option value="full">Full (1,000,000)</option>
+                                        <option value="compact">Compact (1M)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:4px;font-family:var(--font-secondary);">Default Year</label>
+                                    <select class="settings-select" id="defaultYear">
+                                        <option value="2020">2020</option>
+                                        <option value="2021">2021</option>
+                                        <option value="2022">2022</option>
+                                        <option value="2023">2023</option>
+                                        <option value="2024">2024</option>
+                                        <option value="2025" selected>2025</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Map Settings -->
+                        <div class="settings-group">
+                            <span class="settings-label">Map Settings</span>
+
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                                <div>
+                                    <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:4px;font-family:var(--font-secondary);">Default Map Layer</label>
+                                    <select class="settings-select" id="defaultMapLayer">
+                                        <option value="osm">OpenStreetMap</option>
+                                        <option value="google">Google Hybrid</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style="font-size:12px;color:var(--text-secondary);display:block;margin-bottom:4px;font-family:var(--font-secondary);">Marker Style</label>
+                                    <select class="settings-select" id="markerStyle">
+                                        <option value="default">Default</option>
+                                        <option value="clusters">Clusters</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- About -->
+                        <div class="settings-group" style="border-top:1px solid var(--border-color);padding-top:16px;margin-top:8px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                                <div>
+                                    <span style="font-size:14px;font-weight:700;font-family:var(--font-primary);color:var(--text-primary);letter-spacing:0.3px;">Zim Demographic Dashboard</span>
+                                    <span style="display:block;font-size:11px;color:var(--text-secondary);font-family:var(--font-secondary);">Version 2.5 • Built 2026</span>
+                                </div>
+                                <span style="font-size:11px;color:var(--text-secondary);font-family:var(--font-secondary);">
+                                    <i class="fas fa-database"></i> 10 Cities • 6 Years
+                                </span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- ===== MAP PAGE (Full Screen Overlay) ===== -->
+<div id="mapPage">
+    <div class="map-page-header">
+        <h2><i class="fas fa-map-marked-alt" style="color:var(--accent);"></i> Interactive Map</h2>
+        <div style="display:flex;align-items:center;gap:16px;">
+            <div class="map-date-filter">
+                <label><i class="far fa-calendar-alt"></i> Year:</label>
+                <select id="mapYearFilter" onchange="changeMapYear(this.value)">
+                    <option value="2020">2020</option>
+                    <option value="2021">2021</option>
+                    <option value="2022">2022</option>
+                    <option value="2023">2023</option>
+                    <option value="2024">2024</option>
+                    <option value="2025" selected>2025</option>
+                </select>
+            </div>
+            <button class="back-btn" onclick="closeMapPage()">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </button>
+        </div>
+    </div>
+    <div class="map-page-body">
+        <div class="map-container">
+            <div id="mapFull"></div>
+            <div class="map-controls-full">
+                <button id="mapFullOsm" class="active-map" onclick="switchFullMapLayer('osm')">🗺️ OSM</button>
+                <button id="mapFullGoogle" onclick="switchFullMapLayer('google')">🛰️ Google</button>
+            </div>
+        </div>
+        <div class="map-side-panel" id="mapSidePanel">
+            <div class="city-detail-image" id="mapCityImage">
+                <div class="placeholder">
+                    <i class="fas fa-map-pin" style="font-size:32px;opacity:0.3;"></i>
+                    <span style="display:block;margin-top:8px;font-family:var(--font-secondary);">Click a city on the map</span>
+                </div>
+            </div>
+            <div class="city-name" id="mapCityName">Select a City</div>
+            <div class="city-province" id="mapCityProvince">—</div>
+            <div class="stats-grid" id="mapStatsGrid">
+                <div class="stat-card">
+                    <div class="stat-value" id="mapStatMales">—</div>
+                    <div class="stat-label">👨 Males</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="mapStatFemales">—</div>
+                    <div class="stat-label">👩 Females</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="mapStatChildren">—</div>
+                    <div class="stat-label">🧒 Children</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="mapStatTotal">—</div>
+                    <div class="stat-label">👥 Total</div>
+                </div>
+            </div>
+            <div class="ai-insights" style="flex:1;">
+                <div class="ai-header">
+                    <i class="fas fa-robot"></i>
+                    <span>📈 Location Insights</span>
+                </div>
+                <div class="ai-content" id="mapAiContent">
+                    <em style="font-family:var(--font-secondary);">Click on any city marker to view detailed demographic insights.</em>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== JAVASCRIPT ===== -->
+<script>
+    // ============================
+    // GLOBALS
+    // ============================
+    let jsonData = null;
+    let selectedYear = 2025;
+    let selectedCity = null;
+    let mapFull = null;
+    let mapMarkersFull = [];
+    let currentFullMapLayer = 'osm';
+    let isDarkMode = false;
+
+    let pieChart = null;
+    let barChart = null;
+    let lineChart = null;
+
+    // Export variables
+    let generatedCode = '';
+    let isVerified = false;
+
+    // ============================
+    // EMAILJS CONFIGURATION
+    // ============================
+    // ⚠️ REPLACE THESE WITH YOUR ACTUAL CREDENTIALS
+    const EMAILJS_CONFIG = {
+        PUBLIC_KEY: 'YOUR_PUBLIC_KEY',      // e.g., 'user_abc123xyz'
+        SERVICE_ID: 'YOUR_SERVICE_ID',      // e.g., 'service_abc123'
+        TEMPLATE_ID: 'YOUR_TEMPLATE_ID'     // e.g., 'template_abc123'
+    };
+
+    // ============================
+    // PREMIUM CHART COLORS
+    // ============================
+    const premiumColors = {
+        males: '#4A6CF7',
+        malesLight: 'rgba(74, 108, 247, 0.15)',
+        females: '#F472B6',
+        femalesLight: 'rgba(244, 114, 182, 0.15)',
+        children: '#34D399',
+        childrenLight: 'rgba(52, 211, 153, 0.15)',
+        gold: '#F59E0B',
+        purple: '#8B5CF6',
+        rose: '#F43F5E',
+        cyan: '#06B6D4',
+        gradientMales: 'linear-gradient(135deg, #4A6CF7, #6366F1)',
+        gradientFemales: 'linear-gradient(135deg, #F472B6, #EC4899)',
+        gradientChildren: 'linear-gradient(135deg, #34D399, #10B981)'
+    };
+
+    // ============================
+    // LOAD DATA
+    // ============================
+    async function loadData() {
+        try {
+            const response = await fetch('zim_population_dashboard.json');
+            if (!response.ok) throw new Error('JSON not found');
+            jsonData = await response.json();
+        } catch (e) {
+            console.warn('Using fallback data');
+            jsonData = getFallbackData();
+        }
+        initializeDashboard();
+    }
+
+    // ============================
+    // FALLBACK DATA
+    // ============================
+    function getFallbackData() {
+        const cities = [
+            { city: "Harare", province: "Harare", lat: -17.8252, lng: 31.0335,
+              img: "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop",
+              desc: "Zimbabwe's capital and largest city." },
+            { city: "Bulawayo", province: "Bulawayo", lat: -20.1325, lng: 28.6265,
+              img: "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop&crop=center",
+              desc: "Zimbabwe's second-largest city, 'City of Kings'." },
+            { city: "Chitungwiza", province: "Harare", lat: -18.0028, lng: 31.1025,
+              img: "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop&crop=center",
+              desc: "Densely populated dormitory town." },
+            { city: "Mutare", province: "Manicaland", lat: -18.9758, lng: 32.6706,
+              img: "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop&crop=center",
+              desc: "Eastern gateway near Mozambique border." },
+            { city: "Gweru", province: "Midlands", lat: -19.4618, lng: 29.8134,
+              img: "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop&crop=center",
+              desc: "Central city and agricultural center." },
+            { city: "Kwekwe", province: "Midlands", lat: -18.9313, lng: 29.8129,
+              img: "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop&crop=center",
+              desc: "Historic mining town." },
+            { city: "Masvingo", province: "Masvingo", lat: -20.0631, lng: 30.8297,
+              img: "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop&crop=center",
+              desc: "Zimbabwe's oldest city, gateway to Great Zimbabwe." },
+            { city: "Marondera", province: "Mashonaland East", lat: -18.1885, lng: 31.5494,
+              img: "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop&crop=center",
+              desc: "Agricultural and administrative center." },
+            { city: "Beitbridge", province: "Matabeleland South", lat: -22.2183, lng: 30.0032,
+              img: "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop&crop=center",
+              desc: "Southern border town and port of entry." },
+            { city: "Victoria Falls", province: "Matabeleland North", lat: -17.9243, lng: 25.8567,
+              img: "https://images.unsplash.com/photo-1587574293340-e0011ea3476a?w=800&h=400&fit=crop&crop=center",
+              desc: "Tourism capital, home to Victoria Falls." }
+        ];
+
+        const years = [2020, 2021, 2022, 2023, 2024, 2025];
+        const populations = {
+            "Harare": { 2020: [820000, 890000, 700000], 2021: [826000, 897000, 708000], 2022: [833000, 905000, 715000], 2023: [840000, 912000, 722000], 2024: [845000, 916000, 726000], 2025: [850000, 920000, 730000] },
+            "Bulawayo": { 2020: [310000, 340000, 220000], 2021: [312000, 343000, 222000], 2022: [314000, 345000, 224000], 2023: [316000, 347000, 226000], 2024: [318000, 348500, 228000], 2025: [320000, 350000, 230000] },
+            "Chitungwiza": { 2020: [170000, 185000, 118000], 2021: [172000, 187000, 120000], 2022: [174000, 189000, 121500], 2023: [176000, 191000, 123000], 2024: [178000, 193000, 124000], 2025: [180000, 195000, 125000] },
+            "Mutare": { 2020: [90000, 100000, 66000], 2021: [91000, 101000, 67000], 2022: [92000, 102000, 68000], 2023: [93000, 103000, 68500], 2024: [94000, 104000, 69000], 2025: [95000, 105000, 70000] },
+            "Gweru": { 2020: [80000, 87000, 59000], 2021: [81000, 88000, 60000], 2022: [82000, 89000, 61000], 2023: [83000, 90000, 61500], 2024: [84000, 91000, 62000], 2025: [85000, 92000, 63000] },
+            "Kwekwe": { 2020: [47000, 52000, 37000], 2021: [47500, 52500, 37500], 2022: [48000, 53000, 38000], 2023: [48500, 53500, 38500], 2024: [49000, 54000, 39000], 2025: [50000, 55000, 40000] },
+            "Masvingo": { 2020: [45000, 49000, 33000], 2021: [45500, 49500, 33500], 2022: [46000, 50000, 34000], 2023: [46500, 50500, 34500], 2024: [47000, 51000, 34700], 2025: [48000, 52000, 35000] },
+            "Marondera": { 2020: [32000, 35000, 24000], 2021: [32500, 35500, 24500], 2022: [33000, 36000, 25000], 2023: [33500, 36500, 25500], 2024: [34000, 37000, 26000], 2025: [35000, 38000, 27000] },
+            "Beitbridge": { 2020: [27000, 29000, 18000], 2021: [27500, 29500, 18500], 2022: [28000, 30000, 19000], 2023: [28500, 30500, 19200], 2024: [29000, 31000, 19500], 2025: [30000, 32000, 20000] },
+            "Victoria Falls": { 2020: [20000, 22000, 12500], 2021: [20300, 22300, 12800], 2022: [20600, 22600, 13100], 2023: [21000, 23000, 13400], 2024: [21500, 23500, 13700], 2025: [22000, 24000, 14000] }
+        };
+
+        const cityData = cities.map(c => {
+            const pop = {};
+            years.forEach(y => {
+                const p = populations[c.city]?.[y] || [0, 0, 0];
+                pop[y] = {
+                    adult_males: p[0],
+                    adult_females: p[1],
+                    children: p[2],
+                    total: p[0] + p[1] + p[2]
+                };
+            });
+            return {
+                city: c.city,
+                province: c.province,
+                coordinates: { lat: c.lat, lng: c.lng },
+                image_url: c.img,
+                image_credit: "Photo from Unsplash",
+                description: c.desc,
+                population: pop
+            };
+        });
+
+        return {
+            metadata: {
+                dataset_name: "Zimbabwe Urban Population Demographics",
+                year_range: years,
+                total_cities: 10
+            },
+            cities: cityData
+        };
+    }
+
+    // ============================
+    // INITIALIZE
+    // ============================
+    function initializeDashboard() {
+        console.log('🚀 Initializing Zim Demographic Dashboard v2.5...');
+        generateCityChips();
+        updateAllCharts();
+        updateInsights(jsonData.cities[0]);
+        selectedCity = jsonData.cities[0].city;
+        document.getElementById('yearSelector').value = selectedYear;
+        loadSettings();
+    }
+
+    // ============================
+    // CITY CHIPS
+    // ============================
+    function generateCityChips() {
+        const container = document.getElementById('cityChips');
+        container.innerHTML = '';
+        jsonData.cities.forEach((city, idx) => {
+            const chip = document.createElement('button');
+            chip.className = 'city-chip' + (idx === 0 ? ' active' : '');
+            chip.textContent = city.city;
+            chip.dataset.city = city.city;
+            chip.onclick = () => selectCity(city.city);
+            container.appendChild(chip);
+        });
+    }
+
+    // ============================
+    // SELECT CITY
+    // ============================
+    function selectCity(cityName) {
+        selectedCity = cityName;
+        document.querySelectorAll('.city-chip').forEach(c => {
+            c.classList.toggle('active', c.dataset.city === cityName);
+        });
+        const city = jsonData.cities.find(c => c.city === cityName);
+        if (city) updateInsights(city);
+        updateAllCharts();
+    }
+
+    // ============================
+    // UPDATE INSIGHTS
+    // ============================
+    function updateInsights(city) {
+        const pop = city.population[selectedYear];
+        if (!pop) return;
+
+        document.getElementById('statMales').textContent = pop.adult_males.toLocaleString();
+        document.getElementById('statFemales').textContent = pop.adult_females.toLocaleString();
+        document.getElementById('statChildren').textContent = pop.children.toLocaleString();
+        document.getElementById('statTotal').textContent = pop.total.toLocaleString();
+
+        const malePct = ((pop.adult_males / pop.total) * 100).toFixed(1);
+        const femalePct = ((pop.adult_females / pop.total) * 100).toFixed(1);
+        const childPct = ((pop.children / pop.total) * 100).toFixed(1);
+
+        let insights = `<div style="margin-bottom:8px;font-weight:600;font-size:14px;color:var(--text-primary);">${city.city} · ${selectedYear}</div>`;
+        
+        const trendUp = `<span class="trend-up">▲</span>`;
+        const trendDown = `<span class="trend-down">▼</span>`;
+        
+        insights += `<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:6px;">
+            <span><span style="color:#4A6CF7;">●</span> Males: <strong>${malePct}%</strong></span>
+            <span><span style="color:#F472B6;">●</span> Females: <strong>${femalePct}%</strong></span>
+            <span><span style="color:#34D399;">●</span> Children: <strong>${childPct}%</strong></span>
+        </div>`;
+
+        const prev = city.population[selectedYear - 1];
+        if (prev) {
+            const growth = ((pop.total - prev.total) / prev.total * 100).toFixed(2);
+            const trend = growth >= 0 ? trendUp : trendDown;
+            insights += `<div style="margin-bottom:6px;">${trend} Year-over-Year Growth: <strong>${growth}%</strong></div>`;
+        }
+
+        let analysis = '';
+        if (childPct > 35) {
+            analysis = 'Young population with <span class="highlight">high child dependency ratio</span>. This indicates potential for future workforce expansion but requires investment in education and healthcare.';
+        } else if (childPct < 25) {
+            analysis = 'Mature population with <span class="highlight">lower child dependency</span>. This suggests urbanization trends and family planning adoption, typical of developed urban centers.';
+        } else {
+            analysis = 'Balanced demographic structure with <span class="highlight">moderate child dependency</span>, characteristic of growing urban economies.';
+        }
+
+        if (Math.abs(malePct - femalePct) > 5) {
+            analysis += ' Notable gender imbalance, potentially reflecting labor migration patterns.';
+        }
+
+        insights += `<div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1);line-height:1.6;">${analysis}</div>`;
+
+        const facts = {
+            'Harare': 'Capital city driving national economy with largest urban population and highest economic activity.',
+            'Bulawayo': 'Industrial heritage transitioning toward services and informal sector employment.',
+            'Victoria Falls': 'Tourism-driven economy with seasonal employment and strong service sector.',
+            'Masvingo': 'Cultural tourism centered around Great Zimbabwe supports hospitality industry.',
+            'Mutare': 'Strategic border location facilitates cross-border trade and economic exchange.',
+            'Beitbridge': 'Major border crossing drives trade activity and population mobility.',
+            'Gweru': 'Agricultural hub with strong connections to surrounding farming communities.',
+            'Kwekwe': 'Mining and steel production remain key economic drivers despite industrial decline.',
+            'Chitungwiza': 'Rapid urbanization as part of Greater Harare metropolitan area.',
+            'Marondera': 'Agricultural growth and administrative functions support stable population growth.'
+        };
+        insights += `<div class="city-fact">${facts[city.city] || `Urban center in ${city.province} province with growing economic significance.`}</div>`;
+
+        document.getElementById('aiContent').innerHTML = insights;
+    }
+
+    // ============================
+    // PREMIUM CHARTS
+    // ============================
+    function updateAllCharts() {
+        const animationEnabled = document.getElementById('chartAnimation')?.value === 'true';
+        updatePieChart(animationEnabled);
+        updateBarChart(animationEnabled);
+        updateLineChart(animationEnabled);
+    }
+
+    // ===== PREMIUM PIE CHART =====
+    function updatePieChart(animationEnabled = true) {
+        const ctx = document.getElementById('pieChart').getContext('2d');
+        if (pieChart) pieChart.destroy();
+
+        const totals = { males: 0, females: 0, children: 0 };
+        jsonData.cities.forEach(c => {
+            const p = c.population[selectedYear];
+            if (p) {
+                totals.males += p.adult_males;
+                totals.females += p.adult_females;
+                totals.children += p.children;
+            }
+        });
+
+        const gradientMales = ctx.createLinearGradient(0, 0, 200, 200);
+        gradientMales.addColorStop(0, '#4A6CF7');
+        gradientMales.addColorStop(1, '#6366F1');
+
+        const gradientFemales = ctx.createLinearGradient(0, 0, 200, 200);
+        gradientFemales.addColorStop(0, '#F472B6');
+        gradientFemales.addColorStop(1, '#EC4899');
+
+        const gradientChildren = ctx.createLinearGradient(0, 0, 200, 200);
+        gradientChildren.addColorStop(0, '#34D399');
+        gradientChildren.addColorStop(1, '#10B981');
+
+        pieChart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Adult Males', 'Adult Females', 'Children'],
+                datasets: [{
+                    data: [totals.males, totals.females, totals.children],
+                    backgroundColor: [gradientMales, gradientFemales, gradientChildren],
+                    borderWidth: 3,
+                    borderColor: 'rgba(255,255,255,0.4)',
+                    hoverOffset: 12,
+                    hoverBorderColor: 'rgba(255,255,255,0.8)'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '45%',
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: {
+                            font: { size: 12, family: 'Inter', weight: '500' },
+                            padding: 14,
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            color: 'var(--text-primary)'
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(255,255,255,0.9)',
+                        titleFont: { size: 13, family: 'Inter', weight: '600' },
+                        bodyFont: { size: 12, family: 'Inter' },
+                        titleColor: '#1a2332',
+                        bodyColor: '#4a5568',
+                        borderColor: 'rgba(255,255,255,0.2)',
+                        borderWidth: 1,
+                        cornerRadius: 12,
+                        padding: 12,
+                        callbacks: {
+                            label: function(ctx) {
+                                const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                                const pct = ((ctx.parsed / total) * 100).toFixed(1);
+                                return `${ctx.label}: ${ctx.parsed.toLocaleString()} (${pct}%)`;
+                            }
+                        }
+                    }
+                },
+                animation: {
+                    animateRotate: true,
+                    duration: animationEnabled ? 1200 : 0,
+                    easing: 'easeInOutQuart'
+                }
+            },
+            plugins: [{
+                id: 'centerText',
+                beforeDraw: function(chart) {
+                    // Empty - no text in center
+                }
+            }]
+        });
+    }
+
+    // ===== PREMIUM BAR CHART =====
+    function updateBarChart(animationEnabled = true) {
+        const ctx = document.getElementById('barChart').getContext('2d');
+        if (barChart) barChart.destroy();
+
+        const cities = jsonData.cities;
+        const labels = cities.map(c => c.city);
+        const males = cities.map(c => c.population[selectedYear]?.adult_males || 0);
+        const females = cities.map(c => c.population[selectedYear]?.adult_females || 0);
+        const children = cities.map(c => c.population[selectedYear]?.children || 0);
+
+        barChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    { 
+                        label: 'Males', 
+                        data: males, 
+                        backgroundColor: 'rgba(74, 108, 247, 0.7)',
+                        borderColor: '#4A6CF7', 
+                        borderWidth: 2,
+                        borderRadius: 4,
+                        hoverBackgroundColor: '#4A6CF7'
+                    },
+                    { 
+                        label: 'Females', 
+                        data: females, 
+                        backgroundColor: 'rgba(244, 114, 182, 0.7)',
+                        borderColor: '#F472B6', 
+                        borderWidth: 2,
+                        borderRadius: 4,
+                        hoverBackgroundColor: '#F472B6'
+                    },
+                    { 
+                        label: 'Children', 
+                        data: children, 
+                        backgroundColor: 'rgba(52, 211, 153, 0.7)',
+                        borderColor: '#34D399', 
+                        borderWidth: 2,
+                        borderRadius: 4,
+                        hoverBackgroundColor: '#34D399'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { 
+                        position: 'top', 
+                        labels: { 
+                            font: { size: 11, family: 'Inter', weight: '500' },
+                            padding: 12,
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            color: 'var(--text-primary)'
+                        } 
+                    }
+                },
+                scales: {
+                    y: { 
+                        beginAtZero: true, 
+                        grid: { color: 'rgba(255,255,255,0.06)', drawBorder: false },
+                        ticks: { 
+                            callback: v => v >= 1000000 ? (v/1000000).toFixed(1)+'M' : v >= 1000 ? (v/1000).toFixed(0)+'K' : v, 
+                            font: { family: 'Inter', size: 10 },
+                            color: 'var(--text-secondary)'
+                        } 
+                    },
+                    x: { 
+                        grid: { display: false },
+                        ticks: { 
+                            maxRotation: 45, 
+                            minRotation: 30, 
+                            font: { size: 10, family: 'Inter', weight: '500' },
+                            color: 'var(--text-secondary)'
+                        } 
+                    }
+                },
+                animation: {
+                    duration: animationEnabled ? 1000 : 0,
+                    easing: 'easeInOutQuart'
+                }
+            }
+        });
+    }
+
+    // ===== PREMIUM LINE CHART =====
+    function updateLineChart(animationEnabled = true) {
+        const ctx = document.getElementById('lineChart').getContext('2d');
+        if (lineChart) lineChart.destroy();
+
+        const years = [2020, 2021, 2022, 2023, 2024, 2025];
+        const city = selectedCity ? jsonData.cities.find(c => c.city === selectedCity) : jsonData.cities[0];
+        const maleData = years.map(y => city.population[y]?.adult_males || 0);
+        const femaleData = years.map(y => city.population[y]?.adult_females || 0);
+        const childData = years.map(y => city.population[y]?.children || 0);
+
+        const createGradient = (ctx, color1, color2) => {
+            const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, color1);
+            gradient.addColorStop(1, color2);
+            return gradient;
+        };
+
+        const maleGradient = createGradient(ctx, 'rgba(74, 108, 247, 0.3)', 'rgba(74, 108, 247, 0.02)');
+        const femaleGradient = createGradient(ctx, 'rgba(244, 114, 182, 0.3)', 'rgba(244, 114, 182, 0.02)');
+        const childGradient = createGradient(ctx, 'rgba(52, 211, 153, 0.3)', 'rgba(52, 211, 153, 0.02)');
+
+        lineChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: years,
+                datasets: [
+                    { 
+                        label: 'Males', 
+                        data: maleData, 
+                        borderColor: '#4A6CF7',
+                        backgroundColor: maleGradient,
+                        fill: true, 
+                        tension: 0.4, 
+                        pointRadius: 5,
+                        pointBackgroundColor: '#4A6CF7',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointHoverRadius: 8,
+                        borderWidth: 3
+                    },
+                    { 
+                        label: 'Females', 
+                        data: femaleData, 
+                        borderColor: '#F472B6',
+                        backgroundColor: femaleGradient,
+                        fill: true, 
+                        tension: 0.4, 
+                        pointRadius: 5,
+                        pointBackgroundColor: '#F472B6',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointHoverRadius: 8,
+                        borderWidth: 3
+                    },
+                    { 
+                        label: 'Children', 
+                        data: childData, 
+                        borderColor: '#34D399',
+                        backgroundColor: childGradient,
+                        fill: true, 
+                        tension: 0.4, 
+                        pointRadius: 5,
+                        pointBackgroundColor: '#34D399',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointHoverRadius: 8,
+                        borderWidth: 3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { 
+                        position: 'top', 
+                        labels: { 
+                            font: { size: 11, family: 'Inter', weight: '500' },
+                            padding: 12,
+                            usePointStyle: true,
+                            pointStyle: 'circle',
+                            color: 'var(--text-primary)'
+                        } 
+                    },
+                    title: { 
+                        display: true, 
+                        text: `${city.city} Population Trends (${selectedYear})`, 
+                        font: { 
+                            size: 14, 
+                            weight: '700',  
+                            family: 'Playfair Display'
+                        }, 
+                        color: 'var(--text-primary)' 
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(255,255,255,0.9)',
+                        titleFont: { size: 13, family: 'Inter', weight: '600' },
+                        bodyFont: { size: 12, family: 'Inter' },
+                        titleColor: '#1a2332',
+                        bodyColor: '#4a5568',
+                        borderColor: 'rgba(255,255,255,0.2)',
+                        borderWidth: 1,
+                        cornerRadius: 12,
+                        padding: 12,
+                        callbacks: {
+                            label: function(ctx) {
+                                return `${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: { 
+                        beginAtZero: true, 
+                        grid: { color: 'rgba(255,255,255,0.06)', drawBorder: false },
+                        ticks: { 
+                            callback: v => v >= 1000000 ? (v/1000000).toFixed(1)+'M' : v >= 1000 ? (v/1000).toFixed(0)+'K' : v, 
+                            font: { family: 'Inter', size: 10 },
+                            color: 'var(--text-secondary)'
+                        } 
+                    },
+                    x: { 
+                        grid: { display: false },
+                        ticks: { 
+                            font: { family: 'Inter', size: 11, weight: '500' },
+                            color: 'var(--text-secondary)'
+                        } 
+                    }
+                },
+                interaction: { 
+                    mode: 'index', 
+                    intersect: false,
+                    axis: 'x'
+                },
+                animation: {
+                    duration: animationEnabled ? 1200 : 0,
+                    easing: 'easeInOutQuart'
+                }
+            }
+        });
+    }
+
+    // ============================
+    // EXPORT FUNCTIONS - Appears Below Export Button
+    // ============================
+    function toggleExport() {
+        const container = document.getElementById('exportFormContainer');
+        container.classList.toggle('show');
+        if (!container.classList.contains('show')) {
+            resetExport();
+        }
+    }
+
+    function resetExport() {
+        document.getElementById('exportName').value = '';
+        document.getElementById('exportEmail').value = '';
+        document.getElementById('verificationCode').value = '';
+        document.getElementById('codeInput').classList.remove('show');
+        document.getElementById('downloadBtn').disabled = true;
+        document.getElementById('downloadBtn').innerHTML = '<i class="fas fa-file-download"></i> Download';
+        document.getElementById('downloadBtn').style.background = '';
+        isVerified = false;
+        generatedCode = '';
+    }
+
+    function sendVerificationCode() {
+        const name = document.getElementById('exportName').value.trim();
+        const email = document.getElementById('exportEmail').value.trim();
+
+        if (!name || !email) {
+            alert('⚠️ Please enter your name and email.');
+            return;
+        }
+        if (!email.includes('@') || !email.includes('.')) {
+            alert('⚠️ Please enter a valid email.');
+            return;
+        }
+
+        generatedCode = Math.floor(100000 + Math.random() * 900000).toString();
+        document.getElementById('codeInput').classList.add('show');
+
+        const templateParams = {
+            from_name: name,
+            to_email: email,
+            code: generatedCode,
+            year: selectedYear,
+            city: selectedCity || 'All Cities'
+        };
+
+        // Initialize EmailJS with your public key
+        emailjs.init({
+            publicKey: EMAILJS_CONFIG.PUBLIC_KEY
+        });
+
+        emailjs.send(
+            EMAILJS_CONFIG.SERVICE_ID,
+            EMAILJS_CONFIG.TEMPLATE_ID,
+            templateParams
+        ).then(function(response) {
+            console.log('✅ Email sent successfully!', response.status, response.text);
+            alert(`📧 Verification code sent to ${email}\n\nPlease check your inbox.`);
+            document.getElementById('verificationCode').value = generatedCode;
+            verifyCode();
+        }).catch(function(error) {
+            console.error('❌ Email send failed:', error);
+            alert('⚠️ Failed to send email. Please try again.\n\nError: ' + error.text);
+        });
+
+        document.getElementById('verificationCode').addEventListener('input', verifyCode);
+    }
+
+    function verifyCode() {
+        const entered = document.getElementById('verificationCode').value.trim();
+        const btn = document.getElementById('downloadBtn');
+        
+        if (entered === generatedCode && generatedCode !== '') {
+            isVerified = true;
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-check"></i> Verified! Download';
+            btn.style.background = '#27ae60';
+        } else if (entered.length >= 6) {
+            isVerified = false;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-file-download"></i> Download';
+            btn.style.background = '';
+        }
+    }
+
+    function downloadData() {
+        if (!isVerified) {
+            alert('⚠️ Please verify your email first.');
+            return;
+        }
+
+        const name = document.getElementById('exportName').value.trim();
+        const email = document.getElementById('exportEmail').value.trim();
+
+        const exportData = {
+            exported_by: name,
+            exported_email: email,
+            exported_date: new Date().toISOString(),
+            selected_year: selectedYear,
+            selected_city: selectedCity,
+            data: jsonData
+        };
+
+        const jsonStr = JSON.stringify(exportData, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `zim_demographic_export_${selectedYear}_${Date.now()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        alert(`✅ Download complete!\n\nUser: ${name}\nEmail: ${email}\nYear: ${selectedYear}\n\nThank you for using Zim Demographic Dashboard!`);
+        toggleExport();
+        resetExport();
+    }
+
+    // ============================
+    // YEAR CHANGE
+    // ============================
+    function changeYear(year) {
+        selectedYear = parseInt(year);
+        document.querySelector('.year-selector').value = year;
+        const mapFilter = document.getElementById('mapYearFilter');
+        if (mapFilter) mapFilter.value = year;
+        if (selectedCity) {
+            const city = jsonData.cities.find(c => c.city === selectedCity);
+            if (city) updateInsights(city);
+        }
+        updateAllCharts();
+        if (mapFull && document.getElementById('mapPage').classList.contains('active')) {
+            updateMapMarkersFull();
+        }
+    }
+
+    // ============================
+    // MAP YEAR CHANGE
+    // ============================
+    function changeMapYear(year) {
+        selectedYear = parseInt(year);
+        document.getElementById('yearSelector').value = year;
+        if (selectedCity) {
+            const city = jsonData.cities.find(c => c.city === selectedCity);
+            if (city) updateInsights(city);
+        }
+        updateAllCharts();
+        if (mapFull) {
+            updateMapMarkersFull();
+        }
+    }
+
+    // ============================
+    // VIEW SWITCHING
+    // ============================
+    function switchView(view) {
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.querySelector(`[data-view="${view}"]`)?.classList.add('active');
+
+        document.getElementById('dashboardView').style.display = view === 'dashboard' ? 'flex' : 'none';
+        document.getElementById('settingsView').style.display = view === 'settings' ? 'block' : 'none';
+
+        const titles = { dashboard: '📊 Dashboard Overview', settings: '⚙️ Settings' };
+        document.getElementById('pageTitle').textContent = titles[view] || 'Dashboard';
+        document.getElementById('breadcrumb').textContent = view === 'settings' ? 'Settings Panel' : 'Zimbabwe • All Cities';
+    }
+
+    // ============================
+    // THEME
+    // ============================
+    function toggleTheme() {
+        isDarkMode = !isDarkMode;
+        document.documentElement.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
+        document.getElementById('themeToggle').classList.toggle('active', isDarkMode);
+        localStorage.setItem('zimTheme', isDarkMode ? 'dark' : 'light');
+        setTimeout(updateAllCharts, 100);
+    }
+
+    function loadSettings() {
+        const theme = localStorage.getItem('zimTheme') || 'light';
+        isDarkMode = theme === 'dark';
+        if (isDarkMode) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            document.getElementById('themeToggle').classList.add('active');
+        }
+        document.getElementById('defaultYear').value = selectedYear;
+    }
+
+    // ============================
+    // MAP PAGE
+    // ============================
+    function openMapPage() {
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.querySelector('[data-view="map"]')?.classList.add('active');
+        
+        document.getElementById('mapPage').classList.add('active');
+        document.body.style.overflow = 'hidden';
+        document.getElementById('mapYearFilter').value = selectedYear;
+        setTimeout(() => {
+            if (!mapFull) initFullMap();
+            else {
+                mapFull.invalidateSize();
+                updateMapMarkersFull();
+            }
+        }, 200);
+    }
+
+    function closeMapPage() {
+        document.getElementById('mapPage').classList.remove('active');
+        document.body.style.overflow = '';
+        
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.querySelector('[data-view="dashboard"]')?.classList.add('active');
+    }
+
+    function initFullMap() {
+        mapFull = L.map('mapFull', {
+            center: [-19.5, 30.0],
+            zoom: 7,
+            zoomControl: true
+        });
+
+        const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap',
+            maxZoom: 19
+        }).addTo(mapFull);
+
+        const google = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+            attribution: '&copy; Google',
+            maxZoom: 20,
+            subdomains: ['mt1', 'mt2', 'mt3']
+        });
+
+        mapFull._layers = { osm, google };
+
+        addMapMarkersFull();
+
+        if (mapMarkersFull.length > 0) {
+            const group = L.featureGroup(mapMarkersFull);
+            mapFull.fitBounds(group.getBounds().pad(0.12));
+        }
+
+        if (jsonData.cities.length > 0) {
+            updateMapSidePanel(jsonData.cities[0]);
+        }
+    }
+
+    function addMapMarkersFull() {
+        mapMarkersFull.forEach(m => {
+            if (mapFull) mapFull.removeLayer(m);
+        });
+        mapMarkersFull = [];
+
+        jsonData.cities.forEach(city => {
+            const pop = city.population[selectedYear];
+
+            const icon = L.divIcon({
+                html: `<div style="background:#f1c40f;width:14px;height:14px;border-radius:50%;border:3px solid #2c3e50;box-shadow:0 2px 8px rgba(0,0,0,0.3);"></div>`,
+                className: '',
+                iconSize: [14, 14],
+                iconAnchor: [7, 7]
+            });
+
+            const marker = L.marker([city.coordinates.lat, city.coordinates.lng], { icon })
+                .addTo(mapFull)
+                .on('click', () => updateMapSidePanel(city))
+                .bindPopup(`
+                    <div style="min-width:200px;background:rgba(255,255,255,0.9);backdrop-filter:blur(10px);border-radius:8px;padding:8px;font-family:'Inter',sans-serif;">
+                        <img src="${city.image_url}" style="width:100%;height:100px;object-fit:cover;border-radius:4px;" />
+                        <div style="font-weight:700;margin-top:4px;">${city.city}</div>
+                        <div style="font-size:12px;color:#7f8c8d;">${city.province}</div>
+                        <div style="font-size:12px;">Males: ${pop?.adult_males?.toLocaleString() || 'N/A'} | Females: ${pop?.adult_females?.toLocaleString() || 'N/A'} | Children: ${pop?.children?.toLocaleString() || 'N/A'}</div>
+                        <button onclick="updateMapSidePanelFromPopup('${city.city}')" style="margin-top:4px;padding:4px 12px;background:#f1c40f;border:none;border-radius:4px;cursor:pointer;font-weight:600;font-family:'Inter',sans-serif;">View Details</button>
+                    </div>
+                `);
+
+            mapMarkersFull.push(marker);
+        });
+    }
+
+    function updateMapMarkersFull() {
+        if (!mapFull) return;
+        addMapMarkersFull();
+    }
+
+    function updateMapSidePanel(city) {
+        const pop = city.population[selectedYear];
+        if (!pop) return;
+
+        const container = document.getElementById('mapCityImage');
+        if (city.image_url) {
+            container.innerHTML = `<img src="${city.image_url}" alt="${city.city}" />`;
+        } else {
+            container.innerHTML = `<div class="placeholder"><i class="fas fa-map-pin" style="font-size:32px;opacity:0.3;"></i><span style="font-family:var(--font-secondary);">${city.city}</span></div>`;
+        }
+
+        document.getElementById('mapCityName').textContent = `🏙️ ${city.city}`;
+        document.getElementById('mapCityProvince').textContent = `${city.province} • ${city.description || 'Urban center'}`;
+
+        document.getElementById('mapStatMales').textContent = pop.adult_males.toLocaleString();
+        document.getElementById('mapStatFemales').textContent = pop.adult_females.toLocaleString();
+        document.getElementById('mapStatChildren').textContent = pop.children.toLocaleString();
+        document.getElementById('mapStatTotal').textContent = pop.total.toLocaleString();
+
+        const malePct = ((pop.adult_males / pop.total) * 100).toFixed(1);
+        const femalePct = ((pop.adult_females / pop.total) * 100).toFixed(1);
+        const childPct = ((pop.children / pop.total) * 100).toFixed(1);
+
+        const trendUp = `<span class="trend-up">▲</span>`;
+        const trendDown = `<span class="trend-down">▼</span>`;
+
+        let insights = `<div style="font-weight:600;margin-bottom:4px;">${city.city} · ${selectedYear}</div>`;
+        insights += `<div style="display:flex;gap:8px;flex-wrap:wrap;font-size:12px;">
+            <span><span style="color:#4A6CF7;">●</span> Males: ${malePct}%</span>
+            <span><span style="color:#F472B6;">●</span> Females: ${femalePct}%</span>
+            <span><span style="color:#34D399;">●</span> Children: ${childPct}%</span>
+        </div>`;
+
+        const prev = city.population[selectedYear - 1];
+        if (prev) {
+            const growth = ((pop.total - prev.total) / prev.total * 100).toFixed(2);
+            const trend = growth >= 0 ? trendUp : trendDown;
+            insights += `<div style="margin-top:4px;font-size:12px;">${trend} Growth: ${growth}%</div>`;
+        }
+
+        const facts = {
+            'Harare': 'Capital city, economic hub.',
+            'Bulawayo': 'Industrial heritage.',
+            'Victoria Falls': 'Tourism destination.',
+            'Masvingo': 'Great Zimbabwe site.',
+            'Mutare': 'Eastern Highlands gateway.',
+            'Beitbridge': 'Border crossing.',
+            'Gweru': 'Agricultural center.',
+            'Kwekwe': 'Mining town.',
+            'Chitungwiza': 'Urban expansion.',
+            'Marondera': 'Farming region.'
+        };
+        insights += `<div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.1);font-size:12px;">${facts[city.city] || `${city.province} province.`}</div>`;
+
+        document.getElementById('mapAiContent').innerHTML = insights;
+    }
+
+    function updateMapSidePanelFromPopup(cityName) {
+        const city = jsonData.cities.find(c => c.city === cityName);
+        if (city) updateMapSidePanel(city);
+    }
+
+    function switchFullMapLayer(type) {
+        if (!mapFull) return;
+        currentFullMapLayer = type;
+        document.querySelectorAll('.map-controls-full button').forEach(b => b.classList.remove('active-map'));
+        document.getElementById(type === 'osm' ? 'mapFullOsm' : 'mapFullGoogle').classList.add('active-map');
+
+        mapFull.eachLayer(layer => {
+            if (layer instanceof L.TileLayer) mapFull.removeLayer(layer);
+        });
+
+        if (type === 'osm') {
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap',
+                maxZoom: 19
+            }).addTo(mapFull);
+        } else {
+            L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+                attribution: '&copy; Google',
+                maxZoom: 20,
+                subdomains: ['mt1', 'mt2', 'mt3']
+            }).addTo(mapFull);
+        }
+
+        mapMarkersFull.forEach(m => m.addTo(mapFull));
+    }
+
+    // ============================
+    // REFRESH
+    // ============================
+    function refreshData() {
+        const btn = document.querySelector('[data-view="refresh"]');
+        if (btn) {
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+            setTimeout(() => {
+                loadData();
+                btn.innerHTML = '<i class="fas fa-check"></i>';
+                setTimeout(() => {
+                    btn.innerHTML = '<i class="fas fa-sync-alt"></i> Refresh';
+                }, 1500);
+            }, 500);
+        } else {
+            location.reload();
+        }
+    }
+
+    // ============================
+    // START
+    // ============================
+    document.addEventListener('DOMContentLoaded', loadData);
+
+    window.addEventListener('resize', () => {
+        if (mapFull) setTimeout(() => mapFull.invalidateSize(), 200);
+    });
+</script>
+
+</body>
+</html>
